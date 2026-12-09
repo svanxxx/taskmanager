@@ -24,6 +24,30 @@
 		return window.encodeURIComponent;
 	});
 
+	mermaid.initialize({
+		startOnLoad: false,
+		theme: 'base',
+		securityLevel: 'strict',
+
+		flowchart: {
+			useMaxWidth: true,
+			htmlLabels: true,
+			nodeSpacing: 60,
+			rankSpacing: 70,
+			curve: 'basis'
+		},
+
+		themeVariables: {
+			fontFamily: 'Arial',
+			fontSize: '16px',
+			primaryColor: '#E8F1FC',
+			primaryTextColor: '#24476B',
+			primaryBorderColor: '#7BA7D9',
+			lineColor: '#8295A8',
+			textColor: '#263445'
+		}
+	});
+
 	app.controller('mpscontroller', ["$scope", "$http", "$interval", "$window", function ($scope, $http, $interval, $window) {
 		InitBuildHelpers($scope, $interval, $http, ttid);
 		$window.onbeforeunload = function () {
@@ -203,15 +227,78 @@
 		$scope.gotoAlarm = function () {
 			$('[href="#alarm"]')[0].click();
 		};
-		$scope.generateHTMLSpecs = function () {
-			if (!$scope.showSpecEditor) {
-				document.getElementById("sptab2").innerHTML = "<textarea id='datacopy' style='display:none;'></textarea>";
-				document.getElementById("datacopy").value = $scope.defect.SPECS;
-				htmlPreviewSpecs = editormd.markdownToHTML("sptab2", {});
-			} else {
-				$scope.loadAttachments();
+
+
+		function renderMermaid(root) {
+			var blocks = root.querySelectorAll("pre code.lang-mermaid");
+			var groups = [];
+			var i;
+
+			// Group consecutive Mermaid code blocks.
+			for (i = 0; i < blocks.length; i++) {
+				var code = blocks[i];
+				var pre = code.parentElement;
+				var previous = groups.length ? groups[groups.length - 1] : null;
+
+				if (previous && previous.lastElement.nextElementSibling === pre) {
+					previous.source += "\n" + code.textContent.trim();
+					previous.lastElement = pre;
+				} else {
+					groups.push({
+						source: code.textContent.trim(),
+						firstElement: pre,
+						lastElement: pre
+					});
+				}
+			}
+
+			// Replace each group with one Mermaid diagram.
+			for (i = 0; i < groups.length; i++) {
+				var group = groups[i];
+				var div = document.createElement("div");
+
+				div.className = "mermaid";
+				div.textContent = group.source;
+
+				group.firstElement.parentNode.replaceChild(div, group.firstElement);
+
+				var element = div.nextElementSibling;
+
+				while (element && element !== group.lastElement.nextElementSibling) {
+					var next = element.nextElementSibling;
+					element.parentNode.removeChild(element);
+					element = next;
+				}
+
+				try {
+					mermaid.run({ nodes: [div] }).catch(function (error) {
+						console.error("Mermaid rendering failed:", error);
+					});
+				} catch (error) {
+					console.error("Mermaid rendering failed:", error);
+				}
 			}
 		};
+
+
+		$scope.generateHTMLSpecs = function () {
+			if ($scope.showSpecEditor) {
+				$scope.loadAttachments();
+				return;
+			}
+
+			const root = document.getElementById("sptab2");
+
+			root.innerHTML = "<textarea id='datacopy' style='display:none;'></textarea>";
+			document.getElementById("datacopy").value = $scope.defect.SPECS;
+
+			editormd.markdownToHTML("sptab2", {
+				htmlDecode: "style,script,iframe"
+			});
+
+			renderMermaid(root);
+		};
+
 		$scope.addFile = function () {
 			var file = $('<input type="file" name="filefor" style="display: none;" />');
 			file.on('input', function (e) {

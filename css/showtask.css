@@ -26,3 +26,14 @@
 .overflow-hidden {
 	overflow: hidden;
 }
+
+.mermaid {
+	width: 100%;
+	margin: 20px 0;
+	overflow-x: auto;
+}
+
+	.mermaid svg {
+		max-width: none;
+		height: auto;
+	}

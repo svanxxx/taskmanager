@@ -14,6 +14,9 @@
 	<script src="signalr/hubs"></script>
 	<script src="Scripts/taskmessage.js"></script>
 	<link rel="stylesheet" href="<%=Settings.CurrentSettings.MD2HTML.ToString()%>css/editormd.preview.css" />
+
+	<script src="https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js"></script>
+
 	<script src="<%=Settings.CurrentSettings.MD2HTML.ToString()%>editormd.js"></script>
 	<script src="<%=Settings.CurrentSettings.MD2HTML.ToString()%>lib/marked.min.js"></script>
 	<script src="<%=Settings.CurrentSettings.MD2HTML.ToString()%>lib/prettify.min.js"></script>
